@@ -6,6 +6,7 @@ rex.bind("cmd+z", "zen")
 rex.bind("cmd+[Backquote]", "scratch")
 rex.bind("cmd+alt+shift+o", "notes")
 rex.bind("cmd+g", "sd")
+rex.bind("cmd+e", "jikko")
 
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
   rex.bind("cmd+" .. dir, "pane.focus", { direction = dir })
@@ -24,21 +25,20 @@ for i = 1, 9 do
   rex.bind("cmd+" .. i, "tab", { action = "client.tab.goto", index = i })
 end
 
-rex.bind("cmd+o", "sessions")
-rex.bind("cmd+s", "session.switch")
+rex.bind("cmd+k", "sessions")
+rex.bind("cmd+s", "pane.view_activity")
 rex.bind("cmd+n", "session.new")
 rex.bind("cmd+shift+n", "session.new")
-rex.bind("cmd+b", "session.previous")
+rex.bind("cmd+b", "client.navigate.back")
 
 rex.bind("cmd+m", "windows")
 rex.bind("cmd+shift+a", "client.sidebar.activity.toggle")
 rex.bind("cmd+shift+o", "client.sidebar.activity.toggle")
 rex.bind("cmd+shift+s", "client.sidebar.toggle")
-rex.bind("cmd+shift+c", "client.find.open")
+rex.bind("cmd+shift+c", "pane.copy_mode.enter")
 rex.bind("cmd+alt+up", "client.prompt.previous")
 rex.bind("cmd+alt+down", "client.prompt.next")
 rex.bind("cmd+shift+r", "client.config.reload")
 
-rex.bind("cmd+k", "pane.send_key", { key = "ctrl+l" })
 rex.bind("cmd+j", "pane.send_key", { key = "alt+j" })
 rex.bind("cmd+shift+w", "pane.send_key", { key = "alt+w" })

@@ -1,6 +1,6 @@
 local home = os.getenv("HOME")
 local shell = "com.superlogical.terminal.shell"
-local roots = { home .. "/Development", home .. "/Documents", home .. "/Server" }
+local roots = { home .. "/Development", home .. "/Server" }
 local extra = { home .. "/.dotfiles" }
 local zoxide_limit = 40
 

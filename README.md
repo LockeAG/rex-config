@@ -2,7 +2,7 @@
 
 A configuration for [Rex](https://www.superlogical.com/rex), Superlogical's terminal multiplexer. It grew out of a move from tmux, so the keys keep tmux habits: a `Ctrl+A` prefix, `h j k l` to move between panes, and a picker for tabs. Most things also have a direct `Cmd` shortcut.
 
-It's tested on Rex Beta 0.1.0 (1541) on macOS, with fish as the shell.
+It's tested on Rex 1.0.1 and 1.0.2 on macOS, with fish as the shell.
 
 > **Disclaimer:** this is my workflow, and it's what works for me. It's shared in case parts of it help with yours. Take what's useful and change the rest.
 
@@ -11,17 +11,14 @@ It's tested on Rex Beta 0.1.0 (1541) on macOS, with fish as the shell.
 | File | What it does |
 | --- | --- |
 | `init.lua` | Loads the other four files. |
-| `actions.lua` | Custom actions: tab switching, the tab picker, a scratch shell, zen mode, popups and a theme. |
+| `actions.lua` | Custom actions: the session, tab and directory pickers, a scratch shell, zen mode, GitHub runs and a few personal tools. |
 | `keys.lua` | Direct shortcuts, mostly `Cmd`. |
 | `prefix.lua` | tmux-style shortcuts after `Ctrl+A`. |
 | `projects.lua` | One "Session: name" action per project folder, to open or create a session for it. |
-| `fish/rex-windows.fish` | The fzf picker behind `Cmd+M`. |
-| `fish/rex-sessions.fish` | The fzf picker behind `Cmd+O`, with a preview of each session's tabs. |
-| `fish/rex-status.fish` | The status dots both pickers show. |
 
 ## Install
 
-You need Rex, fish, [fzf](https://github.com/junegunn/fzf), [jq](https://jqlang.org) and [zoxide](https://github.com/ajeetdsouza/zoxide).
+You need Rex and [zoxide](https://github.com/ajeetdsouza/zoxide). The pickers are Rex's own, so fzf and jq are no longer needed. A few actions call other tools; see Make it yours.
 
 ```fish
 git clone <this repo> ~/src/rex-config
@@ -29,13 +26,12 @@ mkdir -p ~/.config/rex
 for f in ~/src/rex-config/*.lua
     ln -s $f ~/.config/rex/
 end
-ln -s ~/src/rex-config/fish/rex-windows.fish ~/.config/fish/functions/
-ln -s ~/src/rex-config/fish/rex-sessions.fish ~/.config/fish/functions/
-ln -s ~/src/rex-config/fish/rex-status.fish ~/.config/fish/functions/
 rex config reload
 ```
 
-After that, `Cmd+Shift+R` reloads the config.
+After that, `Cmd+Shift+R` reloads the config. If you use Rex on two Macs, install it on both: each one runs its own copy.
+
+If you used the fzf version from October, remove its links from `~/.config/fish/functions/`: `rex-windows.fish`, `rex-sessions.fish` and `rex-status.fish`.
 
 ## Keys
 
@@ -54,16 +50,18 @@ After that, `Cmd+Shift+R` reloads the config.
 | `Cmd+Z` | Zen mode |
 | ``Cmd+` `` | Scratch shell |
 | `Cmd+arrows` / `Cmd+Shift+arrows` | Focus / resize panes |
-| `Cmd+O` | Session picker |
-| `Cmd+S` | Rex's built-in session switcher, with the sessions that just finished on top |
-| `Cmd+B` | Previous session |
+| `Cmd+K` | Session and tab picker |
+| `Cmd+S` | Rex's activity view |
+| `Cmd+B` | Back, across sessions and Macs |
+| `Cmd+G` | Directory picker |
+| `Cmd+E` | jikko queue |
+| `Cmd+Alt+Shift+O` | Notes picker |
 | `Cmd+N` | New session |
 | `Cmd+Shift+S` | Sidebar |
 | `Cmd+Shift+A` | Activity sidebar |
-| `Cmd+Shift+C` | Find |
+| `Cmd+Shift+C` | Copy mode |
 | `Cmd+Alt+Up` / `Cmd+Alt+Down` | Previous / next prompt |
 | `Cmd+Shift+R` | Reload config |
-| `Cmd+K` | Clear the screen (sends `Ctrl+L`) |
 
 ### After the `Ctrl+A` prefix
 
@@ -85,24 +83,39 @@ Press `Ctrl+A`, let go, then the key. `Ctrl+A` twice sends a real `Ctrl+A`.
 | `m` | Tab picker |
 | `Ctrl+0` | Last tab |
 | `Shift+Left` / `Shift+Right` | Move tab |
-| `o` | Session picker |
+| `o` | Session and tab picker |
 | `s` | Rex's built-in session switcher |
-| `b` | Previous session |
+| `b` | Back, across sessions and Macs |
 | `Ctrl+C` | New session |
 | `R` | Rename session |
 | `Q` | Close session |
-| `v` | Find |
+| `v` | Copy mode |
+| `n` | Notes picker |
+| `e` | jikko queue |
+| `g` | Jobs and steps of a GitHub run |
+| `G` | GitHub runs |
+| `Alt+K` | kubectl commands |
+| `?` | Rex's key hints |
+| `Ctrl+L` | Clear the screen |
 | `Ctrl+R` | Reload config |
 
 ## Actions
 
-**Tab picker** (`Cmd+M`). An fzf list of the current session's tabs, numbered the way `Cmd+1` to `Cmd+9` reach them. Type to filter, Enter to jump. If nothing matches, Enter opens a new tab with what you typed as its name.
+**Session and tab picker** (`Cmd+K`). Every session and every tab in one list, in groups: Needs you, Done, Working, Sessions, Other tabs. Tabs that are blocked or failed come first, so when something needs me, `Cmd+K` then Enter goes straight to it. Type to filter by session or tab name.
 
-**Status dots.** Both pickers put a dot before each tab and session, from the status programs report to Rex ([OSC 7501](https://www.superlogical.com/rex/docs)): green for done, orange for working, yellow for idle, red for blocked or error, in Tokyo Night colours. A session shows its most urgent tab. Rex keeps a "done" until the program replaces it, and only the app knows what you've already seen, so a done older than half an hour shows as idle. Pressing a picker's key again closes it.
+**Tab picker** (`Cmd+M`). The same groups for the current session, with each tab's number as `Cmd+1` to `Cmd+9` reach it. If nothing matches, Enter opens a new tab with what you typed as its name.
 
-**Session picker** (`Cmd+O`). A large fzf popup of every session, with the current one marked. The right side previews the highlighted session's tabs, with their dots. Type to filter, Enter to switch. Sessions you used recently come first and the current one goes last, so `Cmd+O` then Enter goes back to the previous session. It only knows about sessions you opened it in or picked from it; the list lives in `~/.local/state/rex-recent-sessions`.
+**Marks.** `●` is blocked or failed, `✓` is done and `◐` is working, from the status programs report to Rex ([OSC 7501](https://www.superlogical.com/rex/docs)). Rex keeps a "done" until the program replaces it, so after half an hour it leaves the Done group.
 
-**Rex's session switcher** (`Cmd+S`). I keep the built-in one too. It puts the sessions whose programs just finished at the top, so when I run many long jobs it's the fastest way to the one that needs me. `Cmd+O` is for finding a session by name and seeing its tabs first.
+**Dividers.** Rex's picker has no sections, so the group names are ordinary rows. Enter on one opens the first item below it.
+
+**Activity view** (`Cmd+S`). Rex's own, and it updates while it's open, which my pickers don't. `Cmd+K` is for finding something by name.
+
+**Directory picker** (`Cmd+G`). Folders from zoxide, `~/Development` and `~/Server`. In a fish prompt it types the `cd`; anywhere else it opens a new tab in that folder.
+
+**GitHub runs** (`Ctrl+A G`, `Ctrl+A g`). Recent GitHub Actions runs, or the jobs and steps of one, from my [gha](https://github.com/LockeAG/gha) tool. Enter opens the browser.
+
+**jikko queue** (`Cmd+E`). jikko is a small tool of mine that isn't public. My coding agents leave scripts in a folder, and I read and approve each one before it runs. The picker shows what waits, what I left open, what failed and what is done. It's here as an example of a picker built from a shell command that runs on the session's own Mac.
 
 **Go to tab N** (`Cmd+1` to `Cmd+9`). In my setup, the built-in "go to tab" counted tabs in the previously viewed session, so this action takes the Nth tab from the current session instead. See Known issues.
 
@@ -112,20 +125,22 @@ Press `Ctrl+A`, let go, then the key. `Ctrl+A` twice sends a real `Ctrl+A`.
 
 **Zen mode** (`Cmd+Z`). Floats the focused pane in a centred column. If the pane was alone in its tab, an empty backdrop pane holds the layout while it floats. Press it again to put the pane back.
 
-**Project sessions.** In the command palette, "Session: name" opens the session for that folder, or creates it. The list comes from zoxide's 40 most used folders plus the first level of `~/Development`, `~/Documents` and `~/Server`. Edit `roots` and `extra` at the top of `projects.lua` to use your own.
+**Project sessions.** In the command palette, "Session: name" opens the session for that folder, or creates it. The list comes from zoxide's 40 most used folders plus the first level of `~/Development` and `~/Server`. Edit `roots` and `extra` at the top of `projects.lua` to use your own.
 
 ## Make it yours
 
 A few actions call personal scripts. Replace them with your own commands, or remove them:
 
-- `tools` in `actions.lua`: popups for notes search (`iggy-search`, `Ctrl+A n`), a kubectl cheatsheet (`kcheat`, `Ctrl+A Alt+K`), GitHub Actions runs (`gha`, `Ctrl+A g` and `G`) and a tmux cheatsheet (`Ctrl+A ?`).
-- `sd` (`Cmd+G`) types `sd`, a directory search function, into a fish prompt.
+- `vault`, `cheatsheet` and `jikko_dir`, near the top of `actions.lua`, are the paths behind the notes, kubectl and jikko pickers. Notes open through `obsidian-cli`.
+- `github_runs` and `github_jobs` need `gha` in your `PATH`.
+- `init.lua` stops Rex from restarting Claude Code and Codex by itself. Remove those two lines if you want it to.
+- Tools are expected where Homebrew puts them on Apple silicon, `/opt/homebrew/bin`, and the `rex` command in `~/.local/bin`.
 - `theme_tokyonight` reads the Tokyo Night theme from the Ghostty app.
 - `Cmd+J` and `Cmd+Shift+W` send `Alt+J` and `Alt+W` for shell bindings.
 
 ## Known issues
 
-**A remote host knows your app by another ID.** When the app is connected to another Mac, the pickers open on that host and switch your app from there. Each Rex server gives the app its own client ID, so the ID your key passes in means nothing to the host. The pickers ask the host which client owns the popup they run in and use that ID instead. If a switch still fails, the popup keeps the error on screen until you press Enter.
+**Both Macs need this config.** With the app connected to another Mac, the pickers ask that Mac to build the list and then to switch your app. If its copy is missing or old, the picker shows an error or an outdated list.
 
 **Go to tab N takes a detour.** On local sessions, the action asks the server's own CLI to run "Go to Session" for the client. It takes that route because, in my setup, the more direct options didn't switch tabs on the local app:
 
@@ -133,7 +148,7 @@ A few actions call personal scripts. Replace them with your own commands, or rem
 - queuing `session.select` on the client didn't change the tab;
 - `rex.session.focus_window` didn't either.
 
-Rex is in beta, so this may change, and there may be a better way I've missed. If you know one, an issue would be very welcome.
+This may change, and there may be a better way I've missed. If you know one, an issue would be very welcome.
 
 ## Lessons from moving off tmux
 
@@ -149,6 +164,10 @@ I moved about fifty long-running terminal programs, mostly AI coding agents, fro
 - **Pastes submit at once in some programs.** Pasting into Claude Code in a Rex tab sends the message immediately. Don't use a paste to test what's in a prompt.
 - **Stow folds the folder.** `stow rex` can turn `~/.config/rex` into a single link to the repo. Use `stow --no-folding rex` to get one link per file.
 - **A client ID is only good on one server.** The same app has a different ID on every Rex server it connects to. A script that runs on a remote host and names your app by its local ID gets "client target not found".
+- **Let the Mac that owns the sessions build the list.** My session picker made about 155 calls per key press. On the same Mac that took no time. From a laptop on another continent it took 30 seconds, which is also Rex's limit for an action. Now the laptop makes one call and the host does the loop.
+- **Tabs turn into spaces.** The output of `rex.exec.session` comes back without its tab characters, so splitting lines on `\t` finds nothing. Use a character you can see.
+- **Picker IDs must be unique.** Newer Rex versions reject the whole list if two items share an ID or one is empty.
+- **Updating the app doesn't restart its server.** Mine kept running an old version until I used Restart Server in the command palette.
 - **zoxide can hold `/`.** That path has no folder name to use as a label, which crashed `projects.lua` until it skipped the entry.
 
 ## Updates

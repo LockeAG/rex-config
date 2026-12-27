@@ -44,10 +44,11 @@ end
 local home = os.getenv("HOME")
 
 -- Yours to change: an Obsidian vault, a Markdown file of kubectl commands and
--- the folder where agents leave scripts for you to approve.
+-- the folder where agents leave scripts for you to approve. That folder sits in
+-- the home of the Mac that owns the session, so its path starts after the home.
 local vault = home .. "/Obsidian/Notes"
 local cheatsheet = home .. "/.dotfiles/cheatsheets/kubectl.md"
-local jikko_dir = home .. "/.cache/jikko"
+local jikko_dir = "/.cache/jikko"
 
 local function run_lines(argv, timeout)
   local r = rex.exec(argv, { timeout = timeout or 5 })
@@ -146,7 +147,7 @@ local jikko_list = [[
 exec 2>&1
 PATH=/usr/bin:/bin:/usr/sbin:/sbin:$PATH
 printf 'H¦%s\n' "$(hostname -s)"
-cd "$1" 2>/dev/null || exit 0
+cd "$HOME$1" || exit 1
 now=$(date +%s)
 for f in $(ls -t); do
   case $f in

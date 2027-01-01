@@ -19,17 +19,22 @@ local function cwd_of(ctx, api)
   return url and (url:gsub("^file://[^/]*", "")) or nil
 end
 
--- Pressing a popup's key again closes it rather than stacking a second one.
+-- Pressing a popup's key again closes it rather than stacking a second one. It
+-- opens in the tab of the pane that has the key press: with two apps attached,
+-- the session's active tab can be the one the other app shows.
 local function popup(ctx, label, command, bounds, api)
   api = api or rex
   local list = api.call("session.list_blocks", { session_id = ctx.session_id })
+  local window_id
   for _, b in ipairs(list and list.blocks or {}) do
     if b.label == label and b.placement ~= "detached" then
       return api.call("block.close", { session_id = ctx.session_id, block_id = b.block_id })
     end
+    if b.block_id == ctx.block_id then window_id = b.window_id end
   end
-  local _, err = api.session.new_layer{
+  local made, err = api.session.new_layer{
     session_id = ctx.session_id,
+    window_id = window_id,
     bounds = bounds or { 0.05, 0.05, 0.9, 0.9 },
     focus = true,
     layout = rex.layout.block{
@@ -39,6 +44,18 @@ local function popup(ctx, label, command, bounds, api)
     },
   }
   if err then error(err, 0) end
+  -- A picker that closes gives the focus back to the pane under the popup,
+  -- about 0.15 seconds after the popup opens. Take it again when that happens.
+  for _ = 1, 8 do
+    rex.exec({ "/bin/sleep", "0.1" })
+    local view = api.session.view{ session_id = ctx.session_id }
+    for _, w in ipairs(view and view.windows or {}) do
+      if w.window_id == window_id and w.focused_block_id == ctx.block_id then
+        api.session.focus_block{ session_id = ctx.session_id, block_id = made.block_ids[1] }
+        return
+      end
+    end
+  end
 end
 
 local home = os.getenv("HOME")
